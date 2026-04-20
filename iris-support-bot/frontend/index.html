@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRIS Carbon Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & tokens ───────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0d1117;
+      --surface:     #161b22;
+      --surface-2:   #21262d;
+      --border:      #30363d;
+      --border-soft: #21262d;
+      --green:       #3fb950;
+      --green-dim:   #238636;
+      --green-glow:  rgba(63,185,80,.15);
+      --text:        #e6edf3;
+      --text-muted:  #8b949e;
+      --text-faint:  #484f58;
+      --red:         #f85149;
+      --yellow:      #d29922;
+      --blue:        #58a6ff;
+      --font:        'DM Sans', sans-serif;
+      --mono:        'DM Mono', monospace;
+      --radius:      10px;
+      --radius-sm:   6px;
+      --shadow:      0 8px 32px rgba(0,0,0,.4);
+    }
+
+    html, body, #root { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); }
+
+    /* ── Layout ───────────────────────────────────────────────────────────── */
+    .shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 56px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Top bar ──────────────────────────────────────────────────────────── */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      user-select: none;
+    }
+    .topbar-logo {
+      width: 28px; height: 28px;
+      background: var(--green);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; color: #0d1117;
+      letter-spacing: -.5px; flex-shrink: 0;
+    }
+    .topbar-name { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+    .topbar-badge {
+      font-size: 11px; font-weight: 500; color: var(--green);
+      background: var(--green-glow); border: 1px solid var(--green-dim);
+      border-radius: 20px; padding: 2px 8px; margin-left: 4px;
+    }
+    .topbar-spacer { flex: 1; }
+    .topbar-status {
+      font-size: 12px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; } 50% { opacity: .4; }
+    }
+
+    /* ── Sidebar ──────────────────────────────────────────────────────────── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-section {
+      padding: 16px 12px 8px;
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 1px; color: var(--text-faint);
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px; margin: 1px 6px;
+      border-radius: var(--radius-sm);
+      cursor: pointer; font-size: 13.5px; font-weight: 400;
+      color: var(--text-muted); transition: all .15s;
+      border: none; background: none; width: calc(100% - 12px); text-align: left;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: var(--green-glow); color: var(--green); font-weight: 500; }
+    .nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+    .nav-badge {
+      margin-left: auto; font-size: 11px; font-weight: 600;
+      background: var(--green-dim); color: var(--green);
+      border-radius: 10px; padding: 1px 6px; min-width: 20px; text-align: center;
+    }
+    .sidebar-spacer { flex: 1; }
+    .sidebar-footer {
+      padding: 12px; border-top: 1px solid var(--border-soft);
+      font-size: 12px; color: var(--text-faint); line-height: 1.6;
+    }
+    .sidebar-footer strong { color: var(--text-muted); display: block; margin-bottom: 2px; }
+
+    /* ── Main panel ───────────────────────────────────────────────────────── */
+    .main { display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── Chat view ────────────────────────────────────────────────────────── */
+    .chat-view { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+
+    .messages {
+      flex: 1; overflow-y: auto; padding: 24px 0;
+      display: flex; flex-direction: column; gap: 4px;
+      scroll-behavior: smooth;
+    }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+    .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .msg-row {
+      display: flex; align-items: flex-end; gap: 10px;
+      padding: 2px 24px;
+      animation: fadeUp .2s ease both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0; font-weight: 600;
+    }
+    .avatar.bot {
+      background: var(--green-glow); color: var(--green);
+      border: 1px solid var(--green-dim);
+    }
+    .avatar.user {
+      background: var(--surface-2); color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .bubble {
+      max-width: 72%; padding: 11px 15px; border-radius: 16px;
+      font-size: 14px; line-height: 1.65; word-break: break-word;
+    }
+    .bubble.bot {
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      border-bottom-left-radius: 4px;
+      color: var(--text);
+    }
+    .bubble.user {
+      background: var(--green-dim);
+      border: 1px solid transparent;
+      border-bottom-right-radius: 4px;
+      color: #fff;
+    }
+
+    /* Markdown-ish rendering inside bot bubbles */
+    .bubble.bot strong { color: var(--green); font-weight: 600; }
+    .bubble.bot em { color: var(--text-muted); font-style: italic; }
+    .bubble.bot code {
+      font-family: var(--mono); font-size: 12.5px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px; color: var(--blue);
+    }
+    .bubble.bot .md-list { margin: 8px 0 4px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .bubble.bot .md-list li { list-style: disc; }
+    .bubble.bot .md-hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
+    .bubble.bot .md-p { margin-bottom: 8px; }
+    .bubble.bot .md-p:last-child { margin-bottom: 0; }
+
+    .timestamp {
+      font-size: 10.5px; color: var(--text-faint);
+      padding: 0 44px; margin-top: 2px;
+    }
+    .msg-row.user + .timestamp { text-align: right; }
+
+    /* Typing indicator */
+    .typing-indicator { display: flex; align-items: center; gap: 4px; padding: 6px 0; }
+    .typing-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--text-faint); animation: typingBounce 1.2s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: .2s; }
+    .typing-dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* Input bar */
+    .input-bar {
+      padding: 16px 24px 20px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg);
+    }
+    .input-wrap {
+      display: flex; gap: 10px; align-items: flex-end;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+      transition: border-color .2s;
+    }
+    .input-wrap:focus-within { border-color: var(--green-dim); }
+    .input-textarea {
+      flex: 1; background: none; border: none; outline: none;
+      color: var(--text); font-family: var(--font); font-size: 14px;
+      line-height: 1.5; resize: none; max-height: 120px;
+      min-height: 22px;
+    }
+    .input-textarea::placeholder { color: var(--text-faint); }
+    .send-btn {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: var(--green-dim); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 15px; flex-shrink: 0;
+      transition: background .15s, transform .1s;
+    }
+    .send-btn:hover:not(:disabled) { background: var(--green); transform: scale(1.05); }
+    .send-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .input-hint {
+      font-size: 11.5px; color: var(--text-faint); margin-top: 8px; text-align: center;
+    }
+
+    /* Quick replies */
+    .quick-replies {
+      display: flex; gap: 8px; flex-wrap: wrap; padding: 0 24px 12px;
+    }
+    .quick-btn {
+      font-size: 12.5px; padding: 5px 12px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text-muted); cursor: pointer; transition: all .15s;
+      font-family: var(--font);
+    }
+    .quick-btn:hover { border-color: var(--green-dim); color: var(--green); background: var(--green-glow); }
+
+    /* Empty state */
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px; padding: 40px;
+    }
+    .empty-icon {
+      width: 64px; height: 64px; border-radius: 18px;
+      background: var(--green-glow); border: 1px solid var(--green-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+    }
+    .empty-title { font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
+    .empty-sub { font-size: 13.5px; color: var(--text-muted); text-align: center; max-width: 340px; line-height: 1.6; }
+    .starter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; margin-top: 8px; }
+    .starter-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+      cursor: pointer; transition: all .15s; text-align: left;
+      font-family: var(--font);
+    }
+    .starter-card:hover { border-color: var(--green-dim); background: var(--green-glow); }
+    .starter-card-icon { font-size: 18px; margin-bottom: 6px; }
+    .starter-card-text { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+
+    /* ── Tickets view ─────────────────────────────────────────────────────── */
+    .tickets-view { flex: 1; overflow-y: auto; padding: 24px; }
+    .tickets-view::-webkit-scrollbar { width: 4px; }
+    .tickets-view::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .view-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;
+    }
+    .view-title { font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
+    .refresh-btn {
+      font-size: 12.5px; padding: 6px 14px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text-muted); cursor: pointer; font-family: var(--font); transition: all .15s;
+    }
+    .refresh-btn:hover { color: var(--text); border-color: var(--green-dim); }
+
+    .ticket-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .ticket-table th {
+      text-align: left; padding: 10px 14px;
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .8px; color: var(--text-faint);
+      border-bottom: 1px solid var(--border);
+    }
+    .ticket-table td {
+      padding: 12px 14px; border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    .ticket-table tr:last-child td { border-bottom: none; }
+    .ticket-table tr:hover td { background: var(--surface-2); }
+    .ticket-id { font-family: var(--mono); font-size: 11.5px; color: var(--text-muted); }
+    .ticket-summary { color: var(--text-muted); font-size: 12.5px; max-width: 280px; }
+
+    .priority-badge {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 10px; text-transform: capitalize;
+    }
+    .priority-critical { background: rgba(248,81,73,.15); color: var(--red); border: 1px solid rgba(248,81,73,.3); }
+    .priority-high     { background: rgba(210,153,34,.15); color: var(--yellow); border: 1px solid rgba(210,153,34,.3); }
+    .priority-standard { background: rgba(88,166,255,.1); color: var(--blue); border: 1px solid rgba(88,166,255,.2); }
+    .priority-low      { background: var(--surface-2); color: var(--text-faint); border: 1px solid var(--border); }
+
+    .status-badge {
+      display: inline-block; font-size: 11px; font-weight: 600;
+      padding: 2px 8px; border-radius: 10px; text-transform: capitalize;
+    }
+    .status-open     { background: var(--green-glow); color: var(--green); border: 1px solid var(--green-dim); }
+    .status-resolved { background: var(--surface-2); color: var(--text-faint); border: 1px solid var(--border); }
+
+    .empty-table {
+      text-align: center; padding: 60px 20px; color: var(--text-faint); font-size: 14px;
+    }
+
+    /* ── Responsive ───────────────────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      .shell { grid-template-columns: 1fr; grid-template-rows: 56px 44px 1fr; }
+      .sidebar { grid-row: 2; grid-column: 1; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 4px 8px; }
+      .sidebar-section, .sidebar-footer, .sidebar-spacer { display: none; }
+      .nav-item { padding: 6px 12px; font-size: 12.5px; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── Markdown-lite renderer ─────────────────────────────────────────────────
+function renderMarkdown(text) {
+  if (!text) return null;
+  const lines = text.split('\n');
+  const elements = [];
+  let listItems = [];
+  let key = 0;
+
+  const flushList = () => {
+    if (listItems.length) {
+      elements.push(<ul key={key++} className="md-list">{listItems.map((li, i) => <li key={i}>{li}</li>)}</ul>);
+      listItems = [];
+    }
+  };
+
+  const parseInline = (s) => {
+    // **bold**, *italic*, `code`
+    const parts = [];
+    const re = /(\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`)/g;
+    let last = 0, m;
+    while ((m = re.exec(s)) !== null) {
+      if (m.index > last) parts.push(s.slice(last, m.index));
+      if (m[2]) parts.push(<strong key={m.index}>{m[2]}</strong>);
+      else if (m[3]) parts.push(<em key={m.index}>{m[3]}</em>);
+      else if (m[4]) parts.push(<code key={m.index}>{m[4]}</code>);
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) parts.push(s.slice(last));
+    return parts;
+  };
+
+  for (const line of lines) {
+    if (line.match(/^---+$/)) { flushList(); elements.push(<hr key={key++} className="md-hr" />); }
+    else if (line.match(/^[-*•]\s+/) || line.match(/^\d+\.\s+/)) {
+      const txt = line.replace(/^[-*•]\s+/, '').replace(/^\d+\.\s+/, '');
+      listItems.push(parseInline(txt));
+    } else {
+      flushList();
+      if (line.trim()) elements.push(<p key={key++} className="md-p">{parseInline(line)}</p>);
+    }
+  }
+  flushList();
+  return elements;
+}
+
+// ── Time formatter ─────────────────────────────────────────────────────────
+function fmt(ts) {
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// ── Starter prompts ────────────────────────────────────────────────────────
+const STARTERS = [
+  { icon: '🔐', text: 'I can\'t log in — it says my account is locked' },
+  { icon: '📧', text: 'My OTP verification email is not arriving' },
+  { icon: '📊', text: 'My Scope 3 emission totals look wrong' },
+  { icon: '🌍', text: 'What is double materiality under CSRD?' },
+  { icon: '📄', text: 'The report PDF export isn\'t working' },
+  { icon: '🎫', text: 'Please raise a support ticket for me' },
+];
+
+const QUICK_REPLIES_AFTER_ESCALATION = ['1 — Raise a ticket', '2 — Call back', '3 — Try again'];
+
+// ── Chat view ──────────────────────────────────────────────────────────────
+function ChatView() {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput]       = useState('');
+  const [loading, setLoading]   = useState(false);
+  const [session, setSession]   = useState({});
+  const endRef   = useRef(null);
+  const textRef  = useRef(null);
+
+  const showQuickReplies = messages.length > 0 &&
+    messages[messages.length - 1]?.role === 'bot' &&
+    session.triage_step === 'offered_escalation';
+
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, loading]);
+
+  const send = useCallback(async (text) => {
+    const msg = (text || input).trim();
+    if (!msg || loading) return;
+    setInput('');
+
+    const userMsg = { role: 'user', text: msg, ts: Date.now() };
+    setMessages(prev => [...prev, userMsg]);
+    setLoading(true);
+
+    try {
+      const res  = await fetch('/api/chat', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ message: msg, session_state: session }),
+      });
+      const data = await res.json();
+      setSession(data.session_state || {});
+      setMessages(prev => [...prev, { role: 'bot', text: data.response, ts: Date.now() }]);
+    } catch (err) {
+      setMessages(prev => [...prev, {
+        role: 'bot',
+        text: '⚠️ Connection error — please check the server is running.',
+        ts: Date.now(),
+      }]);
+    } finally {
+      setLoading(false);
+      textRef.current?.focus();
+    }
+  }, [input, session, loading]);
+
+  const handleKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  };
+
+  const resetChat = () => { setMessages([]); setSession({}); setInput(''); };
+
+  const autoResize = (e) => {
+    e.target.style.height = 'auto';
+    e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+  };
+
+  if (messages.length === 0) {
+    return (
+      <div className="chat-view">
+        <div className="empty-state">
+          <div className="empty-icon">🌱</div>
+          <div className="empty-title">IRIS Carbon Support</div>
+          <div className="empty-sub">Ask anything about the platform or ESG topics. I'll find the answer from our knowledge base or escalate to the team.</div>
+          <div className="starter-grid">
+            {STARTERS.map((s, i) => (
+              <button key={i} className="starter-card" onClick={() => send(s.text)}>
+                <div className="starter-card-icon">{s.icon}</div>
+                <div className="starter-card-text">{s.text}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="input-bar">
+          <div className="input-wrap">
+            <textarea
+              ref={textRef} className="input-textarea" rows={1}
+              placeholder="Describe your issue or ask a question…"
+              value={input} onChange={e => { setInput(e.target.value); autoResize(e); }}
+              onKeyDown={handleKey}
+            />
+            <button className="send-btn" onClick={() => send()} disabled={!input.trim()}>➤</button>
+          </div>
+          <div className="input-hint">Press Enter to send · Shift+Enter for new line</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chat-view">
+      <div className="messages">
+        {messages.map((m, i) => (
+          <React.Fragment key={i}>
+            <div className={`msg-row ${m.role}`}>
+              <div className={`avatar ${m.role}`}>{m.role === 'bot' ? '🌱' : '👤'}</div>
+              <div className={`bubble ${m.role}`}>
+                {m.role === 'bot' ? renderMarkdown(m.text) : m.text}
+              </div>
+            </div>
+            <div className={`timestamp msg-row ${m.role}`} style={{paddingTop:0}}>
+              {fmt(m.ts)}
+            </div>
+          </React.Fragment>
+        ))}
+        {loading && (
+          <div className="msg-row bot">
+            <div className="avatar bot">🌱</div>
+            <div className="bubble bot">
+              <div className="typing-indicator">
+                <div className="typing-dot" /><div className="typing-dot" /><div className="typing-dot" />
+              </div>
+            </div>
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {showQuickReplies && (
+        <div className="quick-replies">
+          {QUICK_REPLIES_AFTER_ESCALATION.map((r, i) => (
+            <button key={i} className="quick-btn" onClick={() => send(r)}>{r}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="input-bar">
+        <div className="input-wrap">
+          <textarea
+            ref={textRef} className="input-textarea" rows={1}
+            placeholder="Type your reply…"
+            value={input} onChange={e => { setInput(e.target.value); autoResize(e); }}
+            onKeyDown={handleKey} autoFocus
+          />
+          <button className="send-btn" onClick={() => send()} disabled={!input.trim() || loading}>➤</button>
+        </div>
+        <div className="input-hint">
+          <span style={{cursor:'pointer', color:'var(--text-faint)'}} onClick={resetChat}>↺ New conversation</span>
+          &nbsp;·&nbsp;Enter to send
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Tickets view ───────────────────────────────────────────────────────────
+function TicketsView() {
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res  = await fetch('/api/tickets');
+      const data = await res.json();
+      setTickets(data);
+    } catch { setTickets([]); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const priorityClass = (p) => `priority-badge priority-${(p||'standard').toLowerCase()}`;
+  const statusClass   = (s) => `status-badge status-${(s||'open').toLowerCase()}`;
+
+  return (
+    <div className="tickets-view">
+      <div className="view-header">
+        <div className="view-title">Support Tickets</div>
+        <button className="refresh-btn" onClick={load}>↺ Refresh</button>
+      </div>
+      {loading ? (
+        <div className="empty-table">Loading…</div>
+      ) : tickets.length === 0 ? (
+        <div className="empty-table">No tickets yet.</div>
+      ) : (
+        <table className="ticket-table">
+          <thead>
+            <tr>
+              <th>Ticket ID</th>
+              <th>Client</th>
+              <th>Category</th>
+              <th>Module</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Assigned</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tickets.map(t => (
+              <tr key={t.ticket_id}>
+                <td><span className="ticket-id">{t.ticket_id}</span></td>
+                <td>{t.client_name}<br/><span style={{color:'var(--text-faint)',fontSize:'11.5px'}}>{t.org_name}</span></td>
+                <td>
+                  {t.category}
+                  {t.sub_category && <><br/><span style={{color:'var(--text-faint)',fontSize:'11.5px'}}>{t.sub_category}</span></>}
+                </td>
+                <td>{t.module}</td>
+                <td><span className={priorityClass(t.priority)}>{t.priority}</span></td>
+                <td><span className={statusClass(t.status)}>{t.status}</span></td>
+                <td>{t.assigned_to}</td>
+                <td><span className="ticket-summary">{t.summary}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+// ── App shell ──────────────────────────────────────────────────────────────
+function App() {
+  const [view, setView] = useState('chat');
+  const [ticketCount, setTicketCount] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/tickets')
+      .then(r => r.json())
+      .then(d => setTicketCount(d.filter(t => t.status === 'open').length))
+      .catch(() => {});
+  }, [view]);
+
+  return (
+    <div className="shell">
+      {/* Top bar */}
+      <header className="topbar">
+        <div className="topbar-logo">IC</div>
+        <span className="topbar-name">IRIS Carbon</span>
+        <span className="topbar-badge">Support</span>
+        <div className="topbar-spacer" />
+        <div className="topbar-status">
+          <div className="status-dot" /> Online
+        </div>
+      </header>
+
+      {/* Sidebar */}
+      <nav className="sidebar">
+        <div className="sidebar-section">Navigation</div>
+        <button className={`nav-item ${view === 'chat' ? 'active' : ''}`} onClick={() => setView('chat')}>
+          <span className="nav-icon">💬</span> Chat
+        </button>
+        <button className={`nav-item ${view === 'tickets' ? 'active' : ''}`} onClick={() => setView('tickets')}>
+          <span className="nav-icon">🎫</span> Tickets
+          {ticketCount > 0 && <span className="nav-badge">{ticketCount}</span>}
+        </button>
+        <div className="sidebar-spacer" />
+        <div className="sidebar-footer">
+          <strong>IRIS Carbon Support</strong>
+          ESG Reporting Platform<br/>
+          Powered by RAG + LangGraph
+        </div>
+      </nav>
+
+      {/* Main content */}
+      <main className="main">
+        {view === 'chat'    && <ChatView />}
+        {view === 'tickets' && <TicketsView />}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
